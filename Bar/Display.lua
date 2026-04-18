@@ -2,8 +2,42 @@
 -- Bar/Display.lua — UpdateDisplay, polling ticker
 -- ============================================================
 
-local FT = LibStub("AceAddon-3.0"):GetAddon("FreezingTracker")
+local FT = LibStub("AceAddon-3.0"):GetAddon("BetterFreezingTracker")
 local HasAuraInstanceID = FT.Util.HasAuraInstanceID
+
+local function LerpColor(c1, c2, t)
+    return
+        c1[1] + (c2[1] - c1[1]) * t,
+        c1[2] + (c2[2] - c1[2]) * t,
+        c1[3] + (c2[3] - c1[3]) * t,
+        c1[4] + (c2[4] - c1[4]) * t
+end
+
+local function GetGradientColor(barStates, stacks)
+    if not barStates or #barStates == 0 then
+        return 1, 1, 1, 1
+    end
+    if #barStates == 1 then
+        local c = barStates[1].color
+        return c[1], c[2], c[3], c[4]
+    end
+
+    local s = math.max(0, stacks or 0)
+    for i = 1, #barStates - 1 do
+        local a = barStates[i]
+        local b = barStates[i + 1]
+        local amin = a.minStacks or 0
+        local bmin = b.minStacks or amin + 1
+        if s <= bmin then
+            local span = math.max(1, bmin - amin)
+            local t = math.max(0, math.min(1, (s - amin) / span))
+            return LerpColor(a.color, b.color, t)
+        end
+    end
+
+    local c = barStates[#barStates].color
+    return c[1], c[2], c[3], c[4]
+end
 
 -- ============================================================
 -- UPDATE DISPLAY: Refreshes bar visuals from cached state
@@ -51,13 +85,15 @@ function FT:UpdateDisplay()
     -- C++ SetValue() handles secret values natively. Colors are baked
     -- into the frames at layout time (LayoutSegments). No Lua comparison
     -- needed — overlays become visible when stacks reach the threshold.
-    self.bar:SetAlpha(0)
+    self.bar:SetAlpha(1)
     -- Phase 2 D-11: read thresholdMin ONCE, from the CLEAN AceDB integer.
     -- Used below for cross detection against the CLEAN displayStacks target.
     -- Both sides of the cross comparison are clean — NEVER compare rawStacks
     -- (secret value in combat). See 02-RESEARCH.md Pitfall 3.
-    local thresholdMin = (barStates[2] and barStates[2].minStacks) or 10
-    local numSeg = p.numSegments
+    local thresholdMin = (barStates[4] and barStates[4].minStacks)
+        or (barStates[2] and barStates[2].minStacks)
+        or 10
+    local numSeg = 1
     for i = 1, numSeg do
         local seg = self.segments[i]
         if seg then
@@ -92,22 +128,21 @@ function FT:UpdateDisplay()
         -- secret-value-aware C++ color path lives. Do NOT wrap this in any
         -- Lua comparison or interpolation. Do NOT animate overlays. D-01.
         local overlay = self.thresholdOverlays[i]
-        if overlay then
-            overlay:SetValue(rawStacks)
-            overlay:Show()
-        end
+        if overlay then overlay:Hide() end
     end
 
-    -- ── Phase 3 VIS-02 (D-08, D-09): Full-width overlay feed ──
-    -- Piggybacks on the per-frame UpdateDisplay call — no new OnUpdate
-    -- handler. rawStacks may be a secret value in combat; C++ SetValue
-    -- handles it natively via the SetMinMaxValues(thresholdMin-1,
-    -- thresholdMin) range baked in LayoutSegments. NEVER wrap this in
-    -- a Lua comparison of rawStacks (Phase 1 D-03 / Phase 2 D-01).
-    -- NEVER add an easing step — overlays never animate (D-08,
-    -- Phase 2 D-01).
+    -- Continuous bar rendering.
+    self.bar:SetValue(rawStacks)
+    local r, g, b, a = GetGradientColor(barStates, displayStacks)
+    self.bar:SetStatusBarColor(r, g, b, a)
+    local resolvedState, resolvedIdx = FT.Util.ResolveBarState(barStates, displayStacks)
+    if resolvedIdx ~= FT.lastResolvedStateIndex then
+        FT.Util.ApplyGlow(self.frame, resolvedState, resolvedIdx)
+        FT.lastResolvedStateIndex = resolvedIdx
+    end
+
     if self.fullWidthOverlay then
-        self.fullWidthOverlay:SetValue(rawStacks)
+        self.fullWidthOverlay:Hide()
     end
 
     for i = numSeg + 1, #self.segments do

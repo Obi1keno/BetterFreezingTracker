@@ -3,7 +3,7 @@
 -- Addon creation, constants, defaults, and lifecycle
 -- ============================================================
 
-local FT = LibStub("AceAddon-3.0"):NewAddon("FreezingTracker",
+local FT = LibStub("AceAddon-3.0"):NewAddon("BetterFreezingTracker",
     "AceEvent-3.0", "AceTimer-3.0", "AceConsole-3.0")
 
 local LSM = LibStub("LibSharedMedia-3.0")
@@ -42,8 +42,10 @@ FT.CDM_VIEWER_NAMES = {
 -- ============================================================
 
 FT.BAR_STATE_DEFAULTS = {
-    { minStacks = 0,  color = { 0.30, 0.60, 0.90, 1.0 }, glow = false, glowColor = { 0.30, 0.60, 0.90, 1.0 } },  -- Base (blue)
-    { minStacks = 10, color = { 0.10, 1.00, 0.40, 1.0 }, glow = true,  glowColor = { 0.10, 1.00, 0.40, 1.0 } },  -- Threshold (green)
+    { minStacks = 0,  color = { 1.00, 0.20, 0.20, 1.0 }, glow = false, glowColor = { 1.00, 0.20, 0.20, 1.0 } },  -- 0-5 (red)
+    { minStacks = 5,  color = { 1.00, 0.90, 0.20, 1.0 }, glow = false, glowColor = { 1.00, 0.90, 0.20, 1.0 } },  -- 5-10 (yellow)
+    { minStacks = 10, color = { 0.10, 1.00, 0.40, 1.0 }, glow = false, glowColor = { 0.10, 1.00, 0.40, 1.0 } },  -- 10-15 (green)
+    { minStacks = 15, color = { 0.20, 0.55, 1.00, 1.0 }, glow = true,  glowColor = { 0.20, 0.55, 1.00, 1.0 } },  -- 15-20 (blue)
 }
 
 -- ============================================================
@@ -101,15 +103,15 @@ FT.SMOOTH_INTERPOLATION = Enum and Enum.StatusBarInterpolation
 -- ============================================================
 
 function FT:OnInitialize()
-    self.db = LibStub("AceDB-3.0"):New("FreezingTrackerDB", self.dbDefaults, true)
+    self.db = LibStub("AceDB-3.0"):New("BetterFreezingTrackerDB", self.dbDefaults, true)
 
     local bs = self.db.profile.barStates
-    if not bs or type(bs) ~= "table" or #bs ~= 2 then
+    if not bs or type(bs) ~= "table" or #bs < 4 then
         self.db.profile.barStates = self.Util.DeepCopyBarStates(self.BAR_STATE_DEFAULTS)
     end
 
-    self.AceConfig:RegisterOptionsTable("FreezingTracker", self:GetOptionsTable())
-    self.AceConfigDialog:AddToBlizOptions("FreezingTracker", "FreezingTracker")
+    self.AceConfig:RegisterOptionsTable("BetterFreezingTracker", self:GetOptionsTable())
+    self.AceConfigDialog:AddToBlizOptions("BetterFreezingTracker", "BetterFreezingTracker")
     self:RegisterChatCommand("ft", "HandleSlashCommand")
 end
 
@@ -139,7 +141,7 @@ function FT:OnEnable()
     self._startupRetries = 0
     self._startupTimer = self:ScheduleRepeatingTimer("StartupHideScan", 0.5)
 
-    print("|cff00ccff[FreezingTracker]|r loaded — type /ft to open options.")
+    print("|cff00ccff[BetterFreezingTracker]|r loaded — type /ft to open options.")
 end
 
 function FT:StartupHideScan()

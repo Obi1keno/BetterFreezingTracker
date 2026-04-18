@@ -3,7 +3,7 @@
 -- Options panel and slash command handler
 -- ============================================================
 
-local FT = LibStub("AceAddon-3.0"):GetAddon("FreezingTracker")
+local FT = LibStub("AceAddon-3.0"):GetAddon("BetterFreezingTracker")
 local LSM = FT.LSM
 local AceConfigDialog = FT.AceConfigDialog
 
@@ -13,7 +13,7 @@ local AceConfigDialog = FT.AceConfigDialog
 
 function FT:GetOptionsTable()
     local opts = {
-        name = "FreezingTracker",
+        name = "BetterFreezingTracker",
         type = "group",
         args = {
             -- ── Bar Settings ──────────────────────────────────────
@@ -127,13 +127,13 @@ function FT:GetOptionsTable()
             baseHeader = {
                 order = 30,
                 type = "header",
-                name = "Base Color",
+                name = "Stack Color Gradient",
             },
             baseColor = {
                 order = 31,
                 type = "color",
-                name = "Color",
-                desc = "Bar color when below the threshold",
+                name = "0-5 Color",
+                desc = "Bar color for low stacks.",
                 hasAlpha = true,
                 get = function()
                     local s = self.db.profile.barStates and self.db.profile.barStates[1] or FT.BAR_STATE_DEFAULTS[1]
@@ -149,8 +149,8 @@ function FT:GetOptionsTable()
             baseGlow = {
                 order = 32,
                 type = "toggle",
-                name = "Glow Effect",
-                desc = "Show pixel glow around bar in base state",
+                name = "0-5 Glow Effect",
+                desc = "Show pixel glow around bar in 0-5 state",
                 get = function()
                     local s = self.db.profile.barStates and self.db.profile.barStates[1] or FT.BAR_STATE_DEFAULTS[1]
                     return s.glow
@@ -162,32 +162,11 @@ function FT:GetOptionsTable()
                 end,
             },
 
-            -- ── Threshold State ───────────────────────────────────
-            thresholdHeader = {
-                order = 40,
-                type = "header",
-                name = "Threshold Color",
-            },
-            thresholdMin = {
-                order = 41,
-                type = "range",
-                name = "Threshold (stacks)",
-                desc = "Stack count at which the bar switches to threshold color",
-                min = 1, max = 20, step = 1,
-                get = function()
-                    local s = self.db.profile.barStates and self.db.profile.barStates[2] or FT.BAR_STATE_DEFAULTS[2]
-                    return s.minStacks
-                end,
-                set = function(_, v)
-                    self.db.profile.barStates[2].minStacks = v
-                    self:ApplySettings()
-                end,
-            },
-            thresholdColor = {
-                order = 42,
+            midColor = {
+                order = 33,
                 type = "color",
-                name = "Color",
-                desc = "Bar color at or above the threshold",
+                name = "5-10 Color",
+                desc = "Bar color for mid-low stacks.",
                 hasAlpha = true,
                 get = function()
                     local s = self.db.profile.barStates and self.db.profile.barStates[2] or FT.BAR_STATE_DEFAULTS[2]
@@ -200,19 +179,94 @@ function FT:GetOptionsTable()
                     self:ApplySettings()
                 end,
             },
+
+            -- ── 10+ State ───────────────────────────────────
+            thresholdHeader = {
+                order = 40,
+                type = "header",
+                name = "10+ Colors",
+            },
+            thresholdMin = {
+                order = 41,
+                type = "range",
+                name = "10-15 Start (stacks)",
+                desc = "Stack count at which the bar switches to 10-15 color.",
+                min = 1, max = 19, step = 1,
+                get = function()
+                    local s = self.db.profile.barStates and self.db.profile.barStates[3] or FT.BAR_STATE_DEFAULTS[3]
+                    return s.minStacks
+                end,
+                set = function(_, v)
+                    self.db.profile.barStates[3].minStacks = v
+                    if self.db.profile.barStates[4].minStacks < v + 1 then
+                        self.db.profile.barStates[4].minStacks = v + 1
+                    end
+                    self:ApplySettings()
+                end,
+            },
+            thresholdColor = {
+                order = 42,
+                type = "color",
+                name = "10-15 Color",
+                desc = "Bar color for 10-15 stacks.",
+                hasAlpha = true,
+                get = function()
+                    local s = self.db.profile.barStates and self.db.profile.barStates[3] or FT.BAR_STATE_DEFAULTS[3]
+                    local c = s.color
+                    return c[1], c[2], c[3], c[4]
+                end,
+                set = function(_, r, g, b, a)
+                    self.db.profile.barStates[3].color = { r, g, b, a }
+                    self.db.profile.barStates[3].glowColor = { r, g, b, a }
+                    self:ApplySettings()
+                end,
+            },
             thresholdGlow = {
                 order = 43,
                 type = "toggle",
-                name = "Glow Effect",
-                desc = "Show pixel glow around bar at threshold",
+                name = "10-15 Glow Effect",
+                desc = "Show pixel glow around bar in 10-15 state.",
                 get = function()
-                    local s = self.db.profile.barStates and self.db.profile.barStates[2] or FT.BAR_STATE_DEFAULTS[2]
+                    local s = self.db.profile.barStates and self.db.profile.barStates[3] or FT.BAR_STATE_DEFAULTS[3]
                     return s.glow
                 end,
                 set = function(_, v)
-                    self.db.profile.barStates[2].glow = v
+                    self.db.profile.barStates[3].glow = v
                     FT.lastResolvedStateIndex = 0
                     self:UpdateDisplay()
+                end,
+            },
+            highMin = {
+                order = 44,
+                type = "range",
+                name = "15-20 Start (stacks)",
+                desc = "Stack count at which the bar switches to 15-20 color.",
+                min = 2, max = 20, step = 1,
+                get = function()
+                    local s = self.db.profile.barStates and self.db.profile.barStates[4] or FT.BAR_STATE_DEFAULTS[4]
+                    return s.minStacks
+                end,
+                set = function(_, v)
+                    local low = self.db.profile.barStates[3].minStacks or 10
+                    self.db.profile.barStates[4].minStacks = math.max(v, low + 1)
+                    self:ApplySettings()
+                end,
+            },
+            highColor = {
+                order = 45,
+                type = "color",
+                name = "15-20 Color",
+                desc = "Bar color for 15-20 stacks.",
+                hasAlpha = true,
+                get = function()
+                    local s = self.db.profile.barStates and self.db.profile.barStates[4] or FT.BAR_STATE_DEFAULTS[4]
+                    local c = s.color
+                    return c[1], c[2], c[3], c[4]
+                end,
+                set = function(_, r, g, b, a)
+                    self.db.profile.barStates[4].color = { r, g, b, a }
+                    self.db.profile.barStates[4].glowColor = { r, g, b, a }
+                    self:ApplySettings()
                 end,
             },
 
@@ -325,7 +379,7 @@ function FT:GetOptionsTable()
                         self.frame:ClearAllPoints()
                         self.frame:SetPoint("CENTER", anchorFrame, "CENTER", 0, -200)
                     end
-                    print("|cff00ccff[FreezingTracker]|r Position reset.")
+                    print("|cff00ccff[BetterFreezingTracker]|r Position reset.")
                 end,
             },
         },
@@ -348,19 +402,19 @@ function FT:HandleSlashCommand(msg)
             self.frame:ClearAllPoints()
             self.frame:SetPoint("CENTER", anchorFrame, "CENTER", 0, -200)
         end
-        print("|cff00ccff[FreezingTracker]|r Position reset.")
+        print("|cff00ccff[BetterFreezingTracker]|r Position reset.")
 
     elseif msg == "lock" then
         self.db.profile.locked = true
         if self.frame then self.frame:SetMovable(false) end
-        print("|cff00ccff[FreezingTracker]|r Bar locked.")
+        print("|cff00ccff[BetterFreezingTracker]|r Bar locked.")
 
     elseif msg == "unlock" then
         self.db.profile.locked = false
         if self.frame then self.frame:SetMovable(true) end
-        print("|cff00ccff[FreezingTracker]|r Bar unlocked — drag to move.")
+        print("|cff00ccff[BetterFreezingTracker]|r Bar unlocked — drag to move.")
 
     else
-        AceConfigDialog:Open("FreezingTracker")
+        AceConfigDialog:Open("BetterFreezingTracker")
     end
 end

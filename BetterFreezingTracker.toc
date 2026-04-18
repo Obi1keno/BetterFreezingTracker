@@ -1,9 +1,9 @@
 ## Interface: 120001
-## Title: FreezingTracker
+## Title: BetterFreezingTracker
 ## Notes: Tracker bar for Frost Mage Freezing stacks (Spellslinger)
 ## Author: Victor
 ## Version: 2.2.0
-## SavedVariables: FreezingTrackerDB
+## SavedVariables: BetterFreezingTrackerDB
 ## IconTexture: Interface\Icons\Spell_Frost_FrostBolt02
 ## X-Category: Combat
 ## X-License: All Rights Reserved

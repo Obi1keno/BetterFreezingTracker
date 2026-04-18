@@ -2,7 +2,7 @@
 -- Events.lua — UNIT_AURA handler, target change
 -- ============================================================
 
-local FT = LibStub("AceAddon-3.0"):GetAddon("FreezingTracker")
+local FT = LibStub("AceAddon-3.0"):GetAddon("BetterFreezingTracker")
 local HasAuraInstanceID = FT.Util.HasAuraInstanceID
 local IsFreezingAura = FT.Util.IsFreezingAura
 
@@ -81,6 +81,8 @@ function FT:HandleAuraUpdate(_, unit, updateInfo)
 end
 
 function FT:OnTargetChanged()
+    FT.cachedCDMFrame = nil
+
     -- FullScanForFreezing calls ClearTrackedState at its top (Scanner.lua:167),
     -- which zeros trackedInstanceID/currentStacks and calls SnapBarToZero.
     -- Calling ClearTrackedState here first would double-clear, thrashing

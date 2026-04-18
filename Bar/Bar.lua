@@ -2,7 +2,7 @@
 -- Bar/Bar.lua — Frame creation, segments, border, ApplySettings
 -- ============================================================
 
-local FT = LibStub("AceAddon-3.0"):GetAddon("FreezingTracker")
+local FT = LibStub("AceAddon-3.0"):GetAddon("BetterFreezingTracker")
 local CrispTexture = FT.Util.CrispTexture
 local PixelSnap = FT.Util.PixelSnap
 local LSM = FT.LSM
@@ -36,14 +36,14 @@ function FT:LayoutSegments()
     local texturePath = LSM:Fetch("statusbar", p.barTexture) or "Interface\\Buttons\\WHITE8X8"
     local bt = GetBorderThickness(self.frame)
     local baseLevel = self.frame:GetFrameLevel()
-    local numSeg = p.numSegments
-    local maxSt = numSeg          -- each segment = 1 stack; bar full at numSegments stacks
-    local step = 1                -- always 1 stack per segment
+    local numSeg = 1              -- continuous bar: a single fill region
+    local maxSt = p.maxStacks or 20
+    local step = maxSt / numSeg
 
     -- Bar state colors (baked into frames at layout time, not per-frame)
     local barStates = p.barStates or FT.BAR_STATE_DEFAULTS
     local baseColor = barStates[1].color
-    local thresholdState = barStates[2]
+    local thresholdState = barStates[4] or barStates[#barStates]
     local thresholdMin = thresholdState.minStacks
     local thresholdColor = thresholdState.color
 
@@ -56,7 +56,8 @@ function FT:LayoutSegments()
         -- Integer pixel boundaries — divide total pixels evenly (ArcUI pattern)
         local startPixel = math.floor((i - 1) * totalPixels / numSeg)
         local endPixel = math.floor(i * totalPixels / numSeg)
-        local sizePixels = math.max(2, endPixel - startPixel - FT.SEG_GAP_PX)
+        local gapPx = (numSeg > 1) and FT.SEG_GAP_PX or 0
+        local sizePixels = math.max(2, endPixel - startPixel - gapPx)
         local offset = bt + startPixel * pmult
         local barSize = sizePixels * pmult
         local segMin = (i - 1) * step
@@ -170,7 +171,7 @@ function FT:LayoutSegments()
     -- thresholdMin changes via the options panel automatically refresh it.
     -- Both inputs (thresholdMin from AceDB, step from numSegments/maxStacks)
     -- are clean integers — no secret values touched here.
-    local b = math.ceil(thresholdMin / step)
+    local b = math.ceil(thresholdMin / math.max(step, 1))
     if b < 1 then b = 1 end
     if b > numSeg then b = numSeg end
     self.boundarySegmentIndex = b
@@ -211,7 +212,7 @@ function FT:CreateBar()
 
     -- Main frame (plain Frame — no BackdropTemplate)
     local anchorFrame = _G[p.anchorParent] or UIParent
-    local frame = CreateFrame("Frame", "FreezingTrackerFrame", UIParent)
+    local frame = CreateFrame("Frame", "BetterFreezingTrackerFrame", UIParent)
     frame:SetSize(p.barWidth, p.barHeight)
     frame:SetPoint(p.position.point, anchorFrame, p.position.relPoint, p.position.x, p.position.y)
     frame:SetMovable(not p.locked)
@@ -268,7 +269,7 @@ function FT:CreateBar()
     bar:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -bt, bt)
     bar:SetStatusBarTexture(LSM:Fetch("statusbar", p.barTexture) or "Interface\\Buttons\\WHITE8X8")
     CrispTexture(bar:GetStatusBarTexture())
-    bar:SetMinMaxValues(0, p.numSegments)
+    bar:SetMinMaxValues(0, p.maxStacks or 20)
     bar:SetValue(0)
     bar:SetStatusBarColor(0.3, 0.6, 0.9, 1)  -- fallback, bar is hidden in segment mode
     bar:SetFrameLevel(baseLevel + 1)
@@ -321,7 +322,7 @@ function FT:CreateBar()
     frame:SetScript("OnUpdate", function(_, elapsed)
         local segs = self.segments
         if not segs then return end
-        local numSeg = self.db.profile.numSegments
+        local numSeg = 1
         local boundaryIdx = self.boundarySegmentIndex
         local crossPending = self.boundaryCrossPending
         for i = 1, numSeg do
@@ -417,7 +418,7 @@ function FT:ApplySettings()
     self.bar:SetPoint("BOTTOMRIGHT", self.frame, "BOTTOMRIGHT", -bt, bt)
     self.bar:SetStatusBarTexture(LSM:Fetch("statusbar", p.barTexture) or "Interface\\Buttons\\WHITE8X8")
     CrispTexture(self.bar:GetStatusBarTexture())
-    self.bar:SetMinMaxValues(0, p.numSegments)
+    self.bar:SetMinMaxValues(0, p.maxStacks or 20)
 
     -- Text
     self.stackText:SetFont("Fonts\\FRIZQT__.TTF", p.fontSize, "OUTLINE")
