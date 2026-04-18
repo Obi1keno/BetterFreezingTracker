@@ -1,0 +1,39 @@
+## Interface: 120001
+## Title: FreezingTracker
+## Notes: Tracker bar for Frost Mage Freezing stacks (Spellslinger)
+## Author: Victor
+## Version: 2.2.0
+## SavedVariables: FreezingTrackerDB
+## IconTexture: Interface\Icons\Spell_Frost_FrostBolt02
+## X-Category: Combat
+## X-License: All Rights Reserved
+
+# Libraries
+Libs\LibStub\LibStub.lua
+Libs\CallbackHandler-1.0\CallbackHandler-1.0.lua
+Libs\AceAddon-3.0\AceAddon-3.0.lua
+Libs\AceDB-3.0\AceDB-3.0.lua
+Libs\AceEvent-3.0\AceEvent-3.0.lua
+Libs\AceTimer-3.0\AceTimer-3.0.lua
+Libs\AceConsole-3.0\AceConsole-3.0.lua
+Libs\AceGUI-3.0\AceGUI-3.0.xml
+Libs\AceConfig-3.0\AceConfig-3.0.xml
+Libs\LibSharedMedia-3.0\LibSharedMedia-3.0.lua
+Libs\AceGUI-3.0-SharedMediaWidgets\widget.xml
+Libs\LibCustomGlow-1.0\LibCustomGlow-1.0.xml
+
+# Core (load order matters)
+Core\Init.lua
+Core\Helpers.lua
+Core\ArcDetector.lua
+Core\Scanner.lua
+
+# Bar
+Bar\Bar.lua
+Bar\Display.lua
+
+# Events
+Events.lua
+
+# UI
+UI\Options.lua
