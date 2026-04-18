@@ -1,4 +1,4 @@
-# FreezingTracker — Changelog
+# BetterFreezingTracker — Changelog
 
 ## v2.2.0 — Toggle Persistence Fix
 
@@ -32,7 +32,7 @@ This is a major update that fixes the single biggest bug in v2.0.x and adds a lo
 
 ### Under the hood (you don't have to care, but if you're curious)
 
-- The old single-file `FreezingTracker.lua` (~1400 lines) has been split into a modular layout: `Core/`, `Bar/`, `UI/`, plus `Events.lua` and `Debug.lua`. Same behavior, way easier to maintain.
+- The old single-file `BetterFreezingTracker.lua` (~1400 lines) has been split into a modular layout: `Core/`, `Bar/`, `UI/`, plus `Events.lua` and `Debug.lua`. Same behavior, way easier to maintain.
 - The color-threshold fix uses a full-width overlay frame (the "CDFlow overlay" pattern) fed directly from raw stacks — this keeps zero Lua comparisons on the hot path and is what makes the combat fix actually work.
 - `LibCustomGlow-1.0` is bundled in preparation for the glow-on-threshold feature coming in the next release.
 

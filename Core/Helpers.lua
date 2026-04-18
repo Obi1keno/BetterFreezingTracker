@@ -2,7 +2,7 @@
 -- Core/Helpers.lua — Utility functions shared across files
 -- ============================================================
 
-local FT = LibStub("AceAddon-3.0"):GetAddon("FreezingTracker")
+local FT = LibStub("AceAddon-3.0"):GetAddon("BetterFreezingTracker")
 FT.Util = {}
 
 -- Safe check for valid auraInstanceID (mirrors ArcUI pattern)

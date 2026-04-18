@@ -2,7 +2,7 @@
 -- Core/Scanner.lua — CDM discovery, hide hooks, aura scanning
 -- ============================================================
 
-local FT = LibStub("AceAddon-3.0"):GetAddon("FreezingTracker")
+local FT = LibStub("AceAddon-3.0"):GetAddon("BetterFreezingTracker")
 local HasAuraInstanceID = FT.Util.HasAuraInstanceID
 local IsFreezingAura = FT.Util.IsFreezingAura
 
@@ -146,6 +146,13 @@ local function TryReadFromCDMFrame(cdmFrame)
     if not HasAuraInstanceID(auraInstanceID) then return false end
 
     local auraDataUnit = cdmFrame.auraDataUnit or "target"
+    if auraDataUnit ~= "target" then
+        local targetGUID = UnitGUID("target")
+        local frameGUID = UnitGUID(auraDataUnit)
+        if targetGUID and frameGUID and targetGUID ~= frameGUID then
+            return false
+        end
+    end
     local ok, auraData = pcall(C_UnitAuras.GetAuraDataByAuraInstanceID, auraDataUnit, auraInstanceID)
     if ok and auraData then
         FT.trackedInstanceID = auraInstanceID

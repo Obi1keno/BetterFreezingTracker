@@ -10,7 +10,7 @@
 -- Walking them gives us the exact stack count as a clean Lua number.
 -- ============================================================
 
-local FT = LibStub("AceAddon-3.0"):GetAddon("FreezingTracker")
+local FT = LibStub("AceAddon-3.0"):GetAddon("BetterFreezingTracker")
 local CrispTexture = FT.Util.CrispTexture
 
 local isSecretValue = issecretvalue or function() return false end
